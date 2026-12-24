@@ -50,6 +50,24 @@ func (q *Queries) GetUrl(ctx context.Context, url string) (Url, error) {
 	return i, err
 }
 
+const getUrlByhash = `-- name: GetUrlByhash :one
+select id, url, hash, created_at, updated_at from urls
+where hash = ?
+`
+
+func (q *Queries) GetUrlByhash(ctx context.Context, hash string) (Url, error) {
+	row := q.db.QueryRowContext(ctx, getUrlByhash, hash)
+	var i Url
+	err := row.Scan(
+		&i.ID,
+		&i.Url,
+		&i.Hash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listUrls = `-- name: ListUrls :many
 select id, url, hash, created_at, updated_at from urls
 where id = ?

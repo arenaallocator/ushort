@@ -7,12 +7,14 @@ import (
 	"log"
 	"net/http"
 
+	_ "modernc.org/sqlite"
+
 	"github.com/arenaallocator/ushort/db"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-//go:embed schema.sql
+//go:embed db/schema.sql
 var ddl string
 
 func main() {
@@ -29,10 +31,10 @@ func main() {
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
-	r.Mount("/api", ApiRouterr(queries))
+	r.Mount("/", ApiRouterr(queries))
 
-	err := chi.Walk(r, func(method, route string, handler http.Handler, middleware ...func(http.Handler) http.Handler) error {
-		println(route, method)
+	err = chi.Walk(r, func(method, route string, handler http.Handler, middleware ...func(http.Handler) http.Handler) error {
+		println(method, route)
 		return nil
 	})
 	if err != nil {

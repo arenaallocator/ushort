@@ -10,5 +10,6 @@ func ApiRouterr(db *db.Queries) chi.Router {
 	r := chi.NewRouter()
 	r.Get("/status", GetStatus)
 	r.Post("/shorten", h.ShortenURL)
+	r.Get("/{hash}", h.RedirectByHash)
 	return r
 }

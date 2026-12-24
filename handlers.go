@@ -2,13 +2,16 @@ package main
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"uuid"
 
 	"github.com/arenaallocator/ushort/db"
+	"github.com/go-chi/chi/v5"
 )
 
 type Handler struct {
@@ -64,11 +67,11 @@ func (h *Handler) ShortenURL(w http.ResponseWriter, req *http.Request) {
 				},
 			},
 		})
-
+		return
 	}
 
 	code := rand.Text()[:8]
-	row, err := h.db.CreateUrl(r.Content(), db.CreateUrlParams{
+	row, err := h.db.CreateUrl(req.Context(), db.CreateUrlParams{
 		ID:   uuid.NewV4().String(),
 		Url:  url.String(),
 		Hash: code,
@@ -86,11 +89,63 @@ func (h *Handler) ShortenURL(w http.ResponseWriter, req *http.Request) {
 				},
 			},
 		})
+		return
 	}
 
 	WriteJson(w, req, http.StatusCreated, map[string]string{
 		"hash": row.Hash,
 	})
+}
+
+func (h *Handler) RedirectByHash(w http.ResponseWriter, req *http.Request) {
+	code := chi.URLParam(req, "hash")
+	if code == "" {
+		WriteError(w, req, ErrorResponsePayload{
+			Title:    "Validation Failed",
+			Status:   http.StatusUnprocessableEntity,
+			Instance: req.URL.Path,
+			Errors: []ErrorsFields{
+				{
+					Pointer: "/hash",
+					Detail:  "hash parameteris required",
+				},
+			},
+		})
+		return
+	}
+	row, err := h.db.GetUrlByhash(req.Context(), code)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			WriteError(w, req, ErrorResponsePayload{
+				Title:    "No url with the hash exists",
+				Detail:   fmt.Sprintf("failed to fetch url matching hash: %v, err: %v", code, err),
+				Status:   http.StatusUnprocessableEntity,
+				Instance: req.URL.Path,
+				Errors: []ErrorsFields{
+					{
+						Pointer: "/hash",
+						Detail:  "No url with hash exists",
+					},
+				},
+			})
+			return
+		}
+		WriteError(w, req, ErrorResponsePayload{
+			Title:    "Failed to get url by hash",
+			Detail:   fmt.Sprintf("failed to fetch url: %v", err),
+			Status:   http.StatusInternalServerError,
+			Instance: req.URL.Path,
+			Errors: []ErrorsFields{
+				{
+					Pointer: "/hash",
+					Detail:  "failed to get hash",
+				},
+			},
+		})
+		return
+	}
+
+	http.Redirect(w, req, row.Url, http.StatusFound)
 }
 
 func GetStatus(w http.ResponseWriter, req *http.Request) {

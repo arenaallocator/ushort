@@ -1,10 +1,10 @@
 @host = http://localhost:3000
 
 ### status
-GET {{host}}/api/status
+GET {{host}}/status
 
 ### Shorten URL
-POST {{host}}/api/shorten
+POST {{host}}/shorten
 Content-Type: application/json
 
 {"url": "https://google.com"}
