@@ -1,15 +1,12 @@
 package main
 
 import (
-	"net/http"
-
 	"github.com/go-chi/chi/v5"
 )
 
-func ApiRouter() http.Handler {
+func ApiRouterr() chi.Router {
 	r := chi.NewRouter()
-	r.Get("/", func(w http.ResponseWriter, req *http.Request) {
-		w.Write([]byte("hello"))
-	})
+	r.Get("/status", GetStatus)
+	r.Post("/shorten", ShortenURL)
 	return r
 }
